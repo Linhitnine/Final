@@ -10,4 +10,5 @@ import java.util.List;
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
     Page<ChatMessage> findAllByConversationIdOrderByCreatedAtAsc(Long convId, Pageable pageable);
     List<ChatMessage> findTop10ByConversationIdOrderByCreatedAtDesc(Long convId);
+    List<ChatMessage> findTop20ByConversationIdOrderByCreatedAtDesc(Long convId);
 }

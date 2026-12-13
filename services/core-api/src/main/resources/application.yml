@@ -54,6 +54,12 @@ app:
   frontend-url: ${APP_FRONTEND_URL:http://localhost:8081}
   ai-service-url: ${APP_AI_SERVICE_URL:http://127.0.0.1:8000/internal/v1/ai}
 
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-2.5-flash}
+    base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+    timeout-seconds: ${GEMINI_TIMEOUT_SECONDS:30}
+
   auth:
     require-email-verification: ${APP_AUTH_REQUIRE_EMAIL_VERIFICATION:false}
 

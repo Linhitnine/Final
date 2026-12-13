@@ -5,7 +5,7 @@ import { AppScreen, Avatar, Brand } from '@/components/ui';
 import { palette, radii, shadows } from '@/constants/design';
 import { useSession } from '@/context/SessionContext';
 import { useTravel } from '@/context/TravelContext';
-import { apiRequest, ChatResponse } from '@/lib/api';
+import { streamChat } from '@/lib/chatStream';
 
 type Message = { id: string; role: 'assistant' | 'user'; content: string; pending?: boolean };
 
@@ -50,24 +50,41 @@ export default function AiScreen() {
     if (!text || sending) return;
     const userMessage: Message = { id: `u-${Date.now()}`, role: 'user', content: text };
     const pendingId = `a-${Date.now()}`;
-    setMessages((current) => [...current, userMessage, { id: pendingId, role: 'assistant', content: 'Mình đang đọc dữ liệu chuyến đi...', pending: true }]);
+    setMessages((current) => [...current, userMessage, { id: pendingId, role: 'assistant', content: '', pending: true }]);
     setInput('');
     setSending(true);
     requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
-    try {
-      const response = await apiRequest<ChatResponse>('/api/v1/ai/chat', {
-        method: 'POST',
-        body: JSON.stringify({ conversationId, tripId: activeTrip?.id ?? null, message: text }),
-      });
-      setConversationId(response.conversationId);
-      if (response.suggestedQuestions?.length) setSuggestions(response.suggestedQuestions);
-      setMessages((current) => current.map((message) => message.id === pendingId ? { ...message, content: response.reply, pending: false } : message));
-    } catch (cause) {
-      setMessages((current) => current.map((message) => message.id === pendingId ? { ...message, content: cause instanceof Error ? cause.message : 'Mình chưa thể trả lời lúc này.', pending: false } : message));
-    } finally {
-      setSending(false);
-      requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
-    }
+
+    await streamChat(
+      { conversationId, tripId: activeTrip?.id ?? null, message: text },
+      {
+        onConversationId: (id) => setConversationId(id),
+        onDelta: (delta) => {
+          setMessages((current) =>
+            current.map((m) => (m.id === pendingId ? { ...m, content: m.content + delta, pending: false } : m)),
+          );
+          requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+        },
+        onError: (friendlyMessage) => {
+          setMessages((current) =>
+            current.map((m) =>
+              m.id === pendingId
+                ? { ...m, content: m.content ? `${m.content}\n\n${friendlyMessage}` : friendlyMessage, pending: false }
+                : m,
+            ),
+          );
+          setSending(false);
+          requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+        },
+        onDone: () => {
+          setMessages((current) =>
+            current.map((m) => (m.id === pendingId ? { ...m, pending: false } : m)),
+          );
+          setSending(false);
+          requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+        },
+      },
+    );
   }
 
   return (

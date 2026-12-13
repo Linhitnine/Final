@@ -205,7 +205,11 @@ async function saveSession(payload: AuthPayload) {
   ]);
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+export async function getAccessToken(): Promise<string | null> {
+  return SecureStore.getItemAsync(ACCESS_KEY);
+}
+
+export async function refreshAccessToken(): Promise<string | null> {
   const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY);
   if (!refreshToken) return null;
   const response = await fetch(`${API_URL}/api/v1/auth/refresh`, {
